@@ -1,0 +1,431 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Registered Students</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #f3f5f9;
+            margin: 0;
+        }
+
+        header {
+            background: #17365d;
+            color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-buttons {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .header-buttons a {
+            color: white;
+            text-decoration: none;
+            padding: 10px 16px;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .home-button {
+            background: #28a745;
+        }
+
+        .logout-button {
+            background: #d9534f;
+        }
+
+        .container {
+            padding: 30px;
+        }
+
+        .table-box {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            overflow-x: auto;
+        }
+
+        .filters {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        .filters input,
+        .filters select {
+            padding: 11px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            min-width: 200px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            padding: 13px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background: #17365d;
+            color: white;
+        }
+
+        tr:hover {
+            background: #f1f5f9;
+        }
+
+        .button {
+            display: inline-block;
+            padding: 8px 12px;
+            color: white;
+            background: #17365d;
+            text-decoration: none;
+            border-radius: 5px;
+            border: none;
+            cursor: pointer;
+        }
+
+        .delete-button {
+            background: #c0392b;
+        }
+
+        .back {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: #17365d;
+            text-decoration: none;
+        }
+
+        .active {
+            color: green;
+            font-weight: bold;
+        }
+
+        .inactive {
+            color: #c0392b;
+            font-weight: bold;
+        }
+
+        .message {
+            color: green;
+            font-weight: bold;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 20px;
+        }
+
+        form {
+            display: inline;
+        }
+
+        .no-results {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #c0392b;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h2>Registered Students</h2>
+
+    <div class="header-buttons">
+
+        <a class="home-button"
+           href="{{ url_for('main_dashboard') }}">
+            Main Dashboard
+        </a>
+
+        <a class="logout-button"
+           href="{{ url_for('registration_logout') }}">
+            Logout
+        </a>
+
+    </div>
+</header>
+
+<div class="container">
+
+    <a class="back"
+       href="{{ url_for('registration_dashboard') }}">
+        ← Back to Dashboard
+    </a>
+
+    {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+            <p class="message">{{ message }}</p>
+        {% endfor %}
+    {% endwith %}
+
+    <div class="table-box">
+
+        <h2>Student Details</h2>
+
+        <!-- SEARCH AND FILTERS -->
+
+        <div class="filters">
+
+            <input
+                type="text"
+                id="searchInput"
+                placeholder="Search by name or roll number..."
+                onkeyup="filterStudents()"
+            >
+
+            <select id="departmentFilter"
+                    onchange="filterStudents()">
+
+                <option value="">All Departments</option>
+
+            </select>
+
+            <select id="statusFilter"
+                    onchange="filterStudents()">
+
+                <option value="">All Status</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+
+            </select>
+
+        </div>
+
+        <table id="studentsTable">
+
+            <thead>
+                <tr>
+                    <th>Student ID</th>
+                    <th>Roll Number</th>
+                    <th>Student Name</th>
+                    <th>Department</th>
+                    <th>Registration Date</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for student in students %}
+
+                <tr class="student-row">
+
+                    <td>{{ student.student_id }}</td>
+
+                    <td>{{ student.roll_number }}</td>
+
+                    <td>{{ student.student_name }}</td>
+
+                    <td>{{ student.department }}</td>
+
+                    <td>{{ student.created_at }}</td>
+
+                    <td>
+
+                        {% if student.is_active == 1 %}
+
+                            <span class="active">Active</span>
+
+                        {% else %}
+
+                            <span class="inactive">Inactive</span>
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+
+                        {% if student.is_active == 1 %}
+
+                            <a class="button"
+                               href="{{ url_for('edit_student',
+                               student_id=student.student_id) }}">
+                                Edit
+                            </a>
+
+                            <form method="POST"
+                                  action="{{ url_for('deactivate_student',
+                                  student_id=student.student_id) }}"
+                                  onsubmit="return confirm('Deactivate this student? Their movement history will be preserved.');">
+
+                                <button type="submit"
+                                        class="button delete-button">
+                                    Deactivate
+                                </button>
+
+                            </form>
+
+                        {% else %}
+
+                            <form method="POST"
+                                  action="{{ url_for('activate_student',
+                                  student_id=student.student_id) }}"
+                                  onsubmit="return confirm('Activate this student again?');">
+
+                                <button type="submit"
+                                        class="button"
+                                        style="background:green;">
+                                    Activate
+                                </button>
+
+                            </form>
+
+                        {% endif %}
+
+                    </td>
+
+                </tr>
+
+                {% else %}
+
+                <tr>
+                    <td colspan="7" class="empty">
+                        No students registered yet.
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+        <div id="noResults" class="no-results">
+            No matching students found.
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+    // Populate department dropdown automatically
+
+    window.onload = function () {
+
+        const table = document.getElementById("studentsTable");
+        const rows = table.querySelectorAll(".student-row");
+        const departmentFilter =
+            document.getElementById("departmentFilter");
+
+        const departments = new Set();
+
+        rows.forEach(row => {
+
+            const department =
+                row.cells[3].textContent.trim();
+
+            if (department) {
+                departments.add(department);
+            }
+
+        });
+
+        [...departments].sort().forEach(department => {
+
+            const option = document.createElement("option");
+
+            option.value = department.toLowerCase();
+            option.textContent = department;
+
+            departmentFilter.appendChild(option);
+
+        });
+
+    };
+
+
+    // Search and filter students
+
+    function filterStudents() {
+
+        const searchValue =
+            document.getElementById("searchInput")
+            .value.toLowerCase().trim();
+
+        const departmentValue =
+            document.getElementById("departmentFilter").value;
+
+        const statusValue =
+            document.getElementById("statusFilter").value;
+
+        const rows =
+            document.querySelectorAll(".student-row");
+
+        let visibleCount = 0;
+
+        rows.forEach(row => {
+
+            const rollNumber =
+                row.cells[1].textContent.toLowerCase();
+
+            const studentName =
+                row.cells[2].textContent.toLowerCase();
+
+            const department =
+                row.cells[3].textContent.toLowerCase();
+
+            const status =
+                row.cells[5].textContent.toLowerCase().trim();
+
+            const matchesSearch =
+                rollNumber.includes(searchValue) ||
+                studentName.includes(searchValue);
+
+            const matchesDepartment =
+                departmentValue === "" ||
+                department === departmentValue;
+
+            const matchesStatus =
+                statusValue === "" ||
+                status.includes(statusValue);
+
+            if (
+                matchesSearch &&
+                matchesDepartment &&
+                matchesStatus
+            ) {
+
+                row.style.display = "";
+                visibleCount++;
+
+            } else {
+
+                row.style.display = "none";
+
+            }
+
+        });
+
+        document.getElementById("noResults").style.display =
+            visibleCount === 0 ? "block" : "none";
+
+    }
+
+</script>
+
+</body>
+</html>

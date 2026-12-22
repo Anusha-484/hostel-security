@@ -1,0 +1,529 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hostel Security System</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f3f5f9;
+            color: #243247;
+        }
+
+        header {
+            background: #17365d;
+            color: white;
+            padding: 20px 35px;
+            text-align: center;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 27px;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 30px auto;
+            padding: 20px;
+        }
+
+        .camera-card {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.08);
+            text-align: center;
+        }
+
+        .camera-card h2 {
+            margin-top: 0;
+            color: #17365d;
+        }
+
+        .camera-frame {
+            background: #17212e;
+            width: 100%;
+            max-width: 720px;
+            margin: 15px auto;
+            border-radius: 10px;
+            overflow: hidden;
+            min-height: 300px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #camera {
+            width: 100%;
+            display: block;
+        }
+
+        .status {
+            background: #eef3f9;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px auto;
+            max-width: 720px;
+            font-size: 17px;
+        }
+
+        .buttons {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin: 20px 0;
+        }
+
+        button {
+            border: none;
+            padding: 13px 28px;
+            border-radius: 7px;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .entry {
+            background: #218838;
+        }
+
+        .exit {
+            background: #dc3545;
+        }
+
+        .navigation {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .nav-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.08);
+        }
+
+        .nav-card h3 {
+            color: #17365d;
+            margin-top: 0;
+        }
+
+        .nav-card p {
+            color: #606b78;
+            line-height: 1.5;
+        }
+
+        .nav-button {
+            background: #17365d;
+            width: 100%;
+            max-width: 250px;
+            margin-top: 10px;
+        }
+
+        #message {
+            min-height: 24px;
+            font-weight: bold;
+            margin: 12px;
+        }
+
+        @media (max-width: 650px) {
+            .navigation {
+                grid-template-columns: 1fr;
+            }
+
+            header h1 {
+                font-size: 21px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>HOSTEL SECURITY SYSTEM</h1>
+</header>
+
+<div class="container">
+
+    <div class="camera-card">
+
+        <h2>Live Face Recognition</h2>
+
+        <div class="camera-frame">
+            <img
+                id="camera"
+                data-feed-url="{{ url_for('video_feed') }}"
+                alt="Live camera feed"
+            >
+        </div>
+
+        <div class="status">
+            <strong>Recognition Status:</strong>
+            <span id="studentStatus">Starting camera...</span>
+        </div>
+
+        <div class="buttons">
+
+            <button
+                class="entry"
+                id="entryButton"
+                onclick="recordMovement('Entry')"
+                disabled
+            >
+                Entry
+            </button>
+
+            <button
+                class="exit"
+                id="exitButton"
+                onclick="recordMovement('Exit')"
+                disabled
+            >
+                Exit
+            </button>
+
+        </div>
+
+        <p id="message"></p>
+
+    </div>
+
+
+    <div class="navigation">
+
+        <div class="nav-card">
+
+            <h3>Warden Dashboard</h3>
+
+            <p>
+                Login to view student details,
+                attendance movements and reports.
+            </p>
+
+            <button
+                class="nav-button"
+                onclick="navigateAfterCameraStops('/login')"
+            >
+                Warden Login
+            </button>
+
+        </div>
+
+
+        <div class="nav-card">
+
+            <h3>Student Registration</h3>
+
+            <p>
+                Login to register students,
+                manage student details and train the face model.
+            </p>
+
+            <button
+                class="nav-button"
+                onclick="navigateAfterCameraStops('/registration-login')"
+            >
+                Student Registration
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<script>
+
+let currentStudentName = null;
+let requestInProgress = false;
+let statusTimer = null;
+let leavingDashboard = false;
+
+const cameraImage = document.getElementById("camera");
+
+
+// ======================================
+// START OR RESTART CAMERA VIDEO
+// ======================================
+
+function startVideoFeed() {
+
+    leavingDashboard = false;
+
+    const feedUrl = cameraImage.dataset.feedUrl;
+
+    cameraImage.src = feedUrl + "?restart=" + Date.now();
+
+    document.getElementById("studentStatus").textContent =
+        "Starting camera...";
+
+    updateStudentStatus();
+
+    if (statusTimer !== null) {
+        clearInterval(statusTimer);
+    }
+
+    statusTimer = setInterval(updateStudentStatus, 1000);
+}
+
+
+// ======================================
+// STOP CAMERA VIDEO
+// ======================================
+
+function stopVideoFeed() {
+
+    if (statusTimer !== null) {
+        clearInterval(statusTimer);
+        statusTimer = null;
+    }
+
+    cameraImage.removeAttribute("src");
+
+    currentStudentName = null;
+
+    document.getElementById("studentStatus").textContent =
+        "Camera stopped.";
+
+    document.getElementById("entryButton").disabled = true;
+    document.getElementById("exitButton").disabled = true;
+}
+
+
+// ======================================
+// GET CURRENT RECOGNITION STATUS
+// ======================================
+
+async function updateStudentStatus() {
+
+    if (leavingDashboard) {
+        return;
+    }
+
+    try {
+
+        const response = await fetch(
+            "/current-student",
+            { cache: "no-store" }
+        );
+
+        if (!response.ok) {
+            throw new Error("Status request failed");
+        }
+
+        const data = await response.json();
+
+        if (leavingDashboard) {
+            return;
+        }
+
+        const statusElement =
+            document.getElementById("studentStatus");
+
+        const entryButton =
+            document.getElementById("entryButton");
+
+        const exitButton =
+            document.getElementById("exitButton");
+
+        currentStudentName =
+            data.student_name ||
+            data.name ||
+            data.current_student ||
+            null;
+
+        if (currentStudentName) {
+
+            statusElement.textContent =
+                "Recognized: " + currentStudentName;
+
+            entryButton.disabled = false;
+            exitButton.disabled = false;
+
+        } else {
+
+            statusElement.textContent =
+                data.status || "No registered student recognized";
+
+            entryButton.disabled = true;
+            exitButton.disabled = true;
+        }
+
+    } catch (error) {
+
+        if (!leavingDashboard) {
+
+            document.getElementById("studentStatus").textContent =
+                "Unable to get recognition status.";
+        }
+    }
+}
+
+
+// ======================================
+// RECORD ENTRY OR EXIT
+// ======================================
+
+async function recordMovement(type) {
+
+    if (!currentStudentName || requestInProgress || leavingDashboard) {
+        return;
+    }
+
+    requestInProgress = true;
+
+    document.getElementById("entryButton").disabled = true;
+    document.getElementById("exitButton").disabled = true;
+
+    const messageElement =
+        document.getElementById("message");
+
+    messageElement.textContent =
+        "Recording " + type + "...";
+
+    try {
+
+        const response = await fetch("/record-movement", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                movement_type: type
+            })
+
+        });
+
+        const result = await response.json();
+
+        messageElement.textContent = result.message;
+
+    } catch (error) {
+
+        messageElement.textContent =
+            "Unable to record movement. Please try again.";
+
+    } finally {
+
+        requestInProgress = false;
+
+        if (!leavingDashboard) {
+            updateStudentStatus();
+        }
+    }
+}
+
+
+// ======================================
+// STOP CAMERA BEFORE NAVIGATION
+// ======================================
+
+async function navigateAfterCameraStops(url) {
+
+    if (leavingDashboard) {
+        return;
+    }
+
+    leavingDashboard = true;
+
+    stopVideoFeed();
+
+    try {
+
+        await fetch("/stop-camera", {
+            method: "POST",
+            cache: "no-store"
+        });
+
+    } catch (error) {
+
+        console.log("Camera stop request:", error);
+
+    }
+
+    window.location.href = url;
+}
+
+
+// ======================================
+// HANDLE PAGE LEAVING
+// ======================================
+
+window.addEventListener("pagehide", function() {
+
+    leavingDashboard = true;
+
+    stopVideoFeed();
+
+    navigator.sendBeacon("/stop-camera");
+
+});
+
+// ======================================
+// STOP CAMERA WHEN SWITCHING TO ANOTHER TAB
+// ======================================
+
+document.addEventListener("visibilitychange", function() {
+
+    if (document.hidden) {
+
+        // User moved to another tab or minimized browser
+        leavingDashboard = true;
+
+        stopVideoFeed();
+
+        navigator.sendBeacon("/stop-camera");
+
+    } else {
+
+        // User returned to Hostel Security website
+        startVideoFeed();
+
+    }
+
+});
+
+// ======================================
+// HANDLE BROWSER BACK / FORWARD
+// ======================================
+
+window.addEventListener("pageshow", function() {
+
+    startVideoFeed();
+
+});
+
+
+// ======================================
+// INITIAL CAMERA START
+// ======================================
+
+startVideoFeed();
+
+</script>
+
+</body>
+</html>

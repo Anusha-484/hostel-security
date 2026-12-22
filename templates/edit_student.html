@@ -1,0 +1,111 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Edit Student</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #f3f5f9;
+            margin: 0;
+        }
+
+        header {
+            background: #17365d;
+            color: white;
+            padding: 20px;
+        }
+
+        .container {
+            padding: 30px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            max-width: 450px;
+            border-radius: 10px;
+        }
+
+        label {
+            display: block;
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        input {
+            width: 100%;
+            padding: 11px;
+            margin-top: 7px;
+            box-sizing: border-box;
+        }
+
+        button, .back {
+            display: inline-block;
+            margin-top: 20px;
+            padding: 12px 18px;
+            background: #17365d;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .back {
+            background: #666;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h2>Edit Student Details</h2>
+</header>
+
+<div class="container">
+
+    <div class="card">
+
+        <form method="POST">
+
+            <label>Roll Number</label>
+
+            <input type="text"
+                   name="roll_number"
+                   value="{{ student.roll_number }}"
+                   required>
+
+            <label>Student Name</label>
+
+            <input type="text"
+                   name="student_name"
+                   value="{{ student.student_name }}"
+                   required>
+
+            <label>Department</label>
+
+            <input type="text"
+                   name="department"
+                   value="{{ student.department }}"
+                   required>
+
+            <button type="submit">
+                Update Student
+            </button>
+
+            <a class="back"
+               href="{{ url_for('registered_students') }}">
+                Cancel
+            </a>
+
+        </form>
+
+    </div>
+
+</div>
+
+</body>
+</html>

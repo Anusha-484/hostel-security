@@ -1,0 +1,305 @@
+```html
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Register Student</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3f5f9;
+            margin: 0;
+        }
+
+        header {
+            background: #17365d;
+            color: white;
+            padding: 18px 25px;
+        }
+
+        .container {
+            max-width: 650px;
+            margin: 30px auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+        }
+
+        label {
+            display: block;
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin-top: 7px;
+            box-sizing: border-box;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+
+        button {
+            padding: 12px 18px;
+            margin-top: 15px;
+            border: none;
+            border-radius: 6px;
+            background: #17365d;
+            color: white;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #24558a;
+        }
+
+        video {
+            width: 100%;
+            max-width: 450px;
+            background: #222;
+            margin-top: 15px;
+            border-radius: 8px;
+        }
+
+        .message {
+            color: #b42318;
+            margin: 8px 0;
+        }
+
+        .note {
+            color: #555;
+            font-size: 13px;
+        }
+
+        .back {
+            color: #17365d;
+            text-decoration: none;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h2>Student Registration</h2>
+</header>
+
+<div class="container">
+
+    <a class="back" id="backButton"
+       href="{{ url_for('registration_dashboard') }}">
+       ← Back to Dashboard
+    </a>
+
+    <h2>Enter Student Details</h2>
+
+    {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+            <p class="message">{{ message }}</p>
+        {% endfor %}
+    {% endwith %}
+
+    <form method="POST" id="registrationForm">
+
+        <label>Student Roll Number</label>
+        <input type="text" name="roll_number"
+               placeholder="Enter Roll Number" required>
+
+        <label>Student Name</label>
+        <input type="text" name="student_name"
+               placeholder="Enter Student Name" required>
+
+        <label>Department</label>
+        <input type="text" name="department"
+               placeholder="Enter Department" required>
+
+        <h3>Capture Student Face</h3>
+
+        <p class="note">
+            Capture the student's face only with their knowledge
+            and consent. Make sure exactly one face is visible.
+        </p>
+
+        <video id="video" autoplay playsinline></video>
+
+        <canvas id="canvas" style="display:none;"></canvas>
+
+        <input type="hidden" name="face_image" id="face_image">
+
+        <div>
+            <button type="button" id="startCamera">
+                Start Camera
+            </button>
+
+            <button type="button" id="captureFace">
+                Capture Face
+            </button>
+        </div>
+
+        <p id="cameraStatus" class="note">
+            Camera is not started.
+        </p>
+
+        <button type="submit">
+            Save Registration
+        </button>
+
+    </form>
+
+</div>
+
+<script>
+
+const video = document.getElementById("video");
+const canvas = document.getElementById("canvas");
+const faceImage = document.getElementById("face_image");
+const cameraStatus = document.getElementById("cameraStatus");
+const registrationForm = document.getElementById("registrationForm");
+
+let cameraStream = null;
+
+
+// --------------------------------
+// STOP CAMERA COMPLETELY
+// --------------------------------
+
+function stopCamera() {
+
+    if (cameraStream) {
+
+        cameraStream.getTracks().forEach(track => {
+            track.stop();
+        });
+
+        cameraStream = null;
+    }
+
+    video.pause();
+    video.srcObject = null;
+
+}
+
+
+// --------------------------------
+// START CAMERA
+// --------------------------------
+
+document.getElementById("startCamera").addEventListener("click", async function() {
+
+    try {
+
+        stopCamera();
+
+        faceImage.value = "";
+
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+            video: true,
+            audio: false
+        });
+
+        video.srcObject = cameraStream;
+
+        await video.play();
+
+        cameraStatus.textContent =
+            "Camera started. Look at the camera.";
+
+    } catch (error) {
+
+        stopCamera();
+
+        cameraStatus.textContent =
+            "Unable to open camera. Please check camera permission.";
+
+        console.error(error);
+    }
+
+});
+
+
+// --------------------------------
+// CAPTURE FACE
+// --------------------------------
+
+document.getElementById("captureFace").addEventListener("click", function() {
+
+    if (!cameraStream || video.readyState < 2) {
+
+        cameraStatus.textContent =
+            "Please start the camera first.";
+
+        return;
+    }
+
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+
+    const context = canvas.getContext("2d");
+
+    context.drawImage(video, 0, 0);
+
+    faceImage.value = canvas.toDataURL("image/jpeg", 0.9);
+
+    // Release camera immediately after capturing
+    stopCamera();
+
+    cameraStatus.textContent =
+        "Face captured successfully. Camera stopped. You can now save registration.";
+
+});
+
+
+// --------------------------------
+// FORM SUBMISSION
+// --------------------------------
+
+registrationForm.addEventListener("submit", function(event) {
+
+    if (!faceImage.value) {
+
+        event.preventDefault();
+
+        cameraStatus.textContent =
+            "Please capture the student's face before saving.";
+
+        return;
+    }
+
+    stopCamera();
+
+});
+
+
+// --------------------------------
+// BACK BUTTON
+// --------------------------------
+
+document.getElementById("backButton").addEventListener("click", function() {
+
+    stopCamera();
+
+});
+
+
+// --------------------------------
+// LEAVING THE PAGE
+// --------------------------------
+
+window.addEventListener("pagehide", function() {
+
+    stopCamera();
+
+});
+
+window.addEventListener("beforeunload", function() {
+
+    stopCamera();
+
+});
+
+</script>
+
+</body>
+</html>
+```

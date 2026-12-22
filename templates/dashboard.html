@@ -1,0 +1,580 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Hostel Warden Dashboard</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #f3f5f9;
+            margin: 0;
+        }
+
+        header {
+            background: #17365d;
+            color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-buttons {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .header-buttons a {
+            color: white;
+            text-decoration: none;
+            padding: 10px 18px;
+            border-radius: 5px;
+        }
+
+        .home-button {
+            background: #28a745;
+        }
+
+        .logout-button {
+            background: #d9534f;
+        }
+
+        .container {
+            padding: 25px;
+        }
+
+        .cards {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .card {
+            background: white;
+            padding: 22px;
+            border-radius: 10px;
+            flex: 1;
+            min-width: 160px;
+            box-shadow: 0 2px 8px #ddd;
+            text-align: center;
+        }
+
+        .card h2 {
+            color: #17365d;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            margin-top: 15px;
+        }
+
+        th {
+            background: #17365d;
+            color: white;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: center;
+            border: 1px solid #ddd;
+        }
+
+        tr:nth-child(even) {
+            background: #f2f2f2;
+        }
+
+        .inside {
+            color: green;
+            font-weight: bold;
+        }
+
+        .outside {
+            color: red;
+            font-weight: bold;
+        }
+
+        .no-records {
+            text-align: center;
+            padding: 18px;
+            color: #666;
+        }
+
+        h2 {
+            color: #17365d;
+            margin-top: 30px;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        /* DELETE BUTTON */
+
+        .delete-button {
+            background: #d9534f;
+            color: white;
+            border: none;
+            padding: 9px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .delete-button:hover {
+            background: #b52b27;
+        }
+
+        .delete-form {
+            margin: 0;
+        }
+
+        /* SEARCH AND FILTER SECTION */
+
+        .search-section {
+            background: white;
+            padding: 18px;
+            margin-top: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px #ddd;
+        }
+
+        .search-section form {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .search-section input,
+        .search-section select {
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font-size: 15px;
+            background: white;
+        }
+
+        .search-section input {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .search-section button {
+            padding: 12px 22px;
+            background: #17365d;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        .clear-button,
+        .movement-clear {
+            padding: 12px 22px;
+            background: #777;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+        }
+
+        .search-info {
+            color: #555;
+            margin-top: 12px;
+        }
+
+        /* MOVEMENT FILTER SECTION */
+
+        .movement-filter {
+            background: white;
+            padding: 18px;
+            margin-top: 15px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px #ddd;
+        }
+
+        .movement-filter form {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .movement-filter label {
+            font-weight: bold;
+            color: #17365d;
+        }
+
+        .movement-filter input,
+        .movement-filter select {
+            padding: 11px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font-size: 15px;
+            background: white;
+        }
+
+        .movement-filter button {
+            padding: 12px 22px;
+            background: #17365d;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h2 style="color:white; margin:0;">
+        HOSTEL SECURITY DASHBOARD
+    </h2>
+
+    <div class="header-buttons">
+
+        <span>
+            Welcome, {{ warden_username }}
+        </span>
+
+        <a class="home-button"
+           href="{{ url_for('main_dashboard') }}">
+            Main Dashboard
+        </a>
+
+        <a class="logout-button"
+           href="{{ url_for('logout') }}">
+            Logout
+        </a>
+
+    </div>
+</header>
+
+<div class="container">
+
+    <!-- DASHBOARD CARDS -->
+
+    <div class="cards">
+
+        <div class="card">
+            <h3>Total Students</h3>
+            <h2>{{ total_students }}</h2>
+        </div>
+
+        <div class="card">
+            <h3>Inside Hostel</h3>
+            <h2>{{ inside_count }}</h2>
+        </div>
+
+        <div class="card">
+            <h3>Outside Hostel</h3>
+            <h2>{{ outside_count }}</h2>
+        </div>
+
+    </div>
+
+
+    <!-- STUDENT DETAILS -->
+
+    <h2>Student Details</h2>
+
+    <!-- SEARCH AND STATUS FILTER -->
+
+    <div class="search-section">
+
+        <form method="GET" action="{{ url_for('dashboard') }}">
+
+            <input
+                type="text"
+                name="search"
+                placeholder="Search by name, roll number or department..."
+                value="{{ search_query }}"
+            >
+
+            <select name="status">
+
+                <option value="All"
+                    {% if status_filter == 'All' %}selected{% endif %}>
+                    All Students
+                </option>
+
+                <option value="Inside"
+                    {% if status_filter == 'Inside' %}selected{% endif %}>
+                    Inside Hostel
+                </option>
+
+                <option value="Outside"
+                    {% if status_filter == 'Outside' %}selected{% endif %}>
+                    Outside Hostel
+                </option>
+
+            </select>
+
+            <button type="submit">Apply Filter</button>
+
+            <a href="{{ url_for('dashboard') }}" class="clear-button">
+                Clear
+            </a>
+
+        </form>
+
+        {% if search_query or status_filter != 'All' %}
+
+        <p class="search-info">
+
+            Students found: <strong>{{ students|length }}</strong>
+
+            {% if search_query %}
+                | Search: <strong>{{ search_query }}</strong>
+            {% endif %}
+
+            {% if status_filter != 'All' %}
+                | Status: <strong>{{ status_filter }}</strong>
+            {% endif %}
+
+        </p>
+
+        {% endif %}
+
+    </div>
+
+
+    <!-- STUDENT TABLE -->
+
+    <div class="table-container">
+
+        <table>
+
+            <tr>
+                <th>Student ID</th>
+                <th>Name</th>
+                <th>Department</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+
+            {% for student in students %}
+
+            <tr>
+
+                <td>{{ student.roll_number }}</td>
+
+                <td>{{ student.student_name }}</td>
+
+                <td>{{ student.department or 'Not specified' }}</td>
+
+                <td class="{{ 'inside' if student.status == 'Inside' else 'outside' }}">
+                    {{ student.status }}
+                </td>
+
+                <td>
+                    <form
+                        class="delete-form"
+                        method="POST"
+                        action="{{ url_for('delete_student', student_id=student.student_id) }}"
+                        onsubmit="return confirm('Are you sure you want to permanently delete {{ student.student_name|e }}? This will also delete their entry and exit history and registered face data.');"
+                    >
+                        <button type="submit" class="delete-button">
+                            Delete
+                        </button>
+                    </form>
+                </td>
+
+            </tr>
+
+            {% else %}
+
+            <tr>
+                <td colspan="5" class="no-records">
+                    No students found.
+                </td>
+            </tr>
+
+            {% endfor %}
+
+        </table>
+
+    </div>
+
+
+    <!-- INDIVIDUAL ENTRY AND EXIT HISTORY -->
+
+    <h2>Student Entry and Exit History</h2>
+
+    <!-- STUDENT, DATE AND MOVEMENT FILTER -->
+
+    <div class="movement-filter">
+
+        <form method="GET" action="{{ url_for('dashboard') }}">
+
+            <input
+                type="hidden"
+                name="search"
+                value="{{ search_query }}"
+            >
+
+            <input
+                type="hidden"
+                name="status"
+                value="{{ status_filter }}"
+            >
+
+            <label for="student_id">Select Student:</label>
+
+            <select name="student_id" id="student_id">
+
+                <option value="">All Students</option>
+
+                {% for student in all_students %}
+
+                <option
+                    value="{{ student.student_id }}"
+                    {% if selected_student|string == student.student_id|string %}selected{% endif %}
+                >
+                    {{ student.student_name }} ({{ student.roll_number }})
+                </option>
+
+                {% endfor %}
+
+            </select>
+
+            <label for="movement_date">Select Date:</label>
+
+            <input
+                type="date"
+                id="movement_date"
+                name="movement_date"
+                value="{{ selected_date }}"
+            >
+
+            <label for="movement_type">Movement Type:</label>
+
+            <select name="movement_type" id="movement_type">
+
+                <option value="All"
+                    {% if movement_type == 'All' %}selected{% endif %}>
+                    All Movements
+                </option>
+
+                <option value="Entry"
+                    {% if movement_type == 'Entry' %}selected{% endif %}>
+                    Entry Only
+                </option>
+
+                <option value="Exit"
+                    {% if movement_type == 'Exit' %}selected{% endif %}>
+                    Exit Only
+                </option>
+
+            </select>
+
+            <button type="submit">Apply Filter</button>
+
+            <a
+                href="{{ url_for(
+                    'dashboard',
+                    search=search_query,
+                    status=status_filter
+                ) }}"
+                class="movement-clear"
+            >
+                Clear
+            </a>
+
+        </form>
+
+        <p class="search-info">
+
+            {% if selected_student %}
+
+                {% for student in all_students %}
+
+                    {% if student.student_id == selected_student %}
+                        Student: <strong>{{ student.student_name }}</strong>
+                    {% endif %}
+
+                {% endfor %}
+
+            {% else %}
+
+                Student: <strong>All Students</strong>
+
+            {% endif %}
+
+            |
+
+            {% if selected_date %}
+                Date: <strong>{{ selected_date }}</strong>
+            {% else %}
+                Date: <strong>All Dates</strong>
+            {% endif %}
+
+            |
+
+            Movement: <strong>{{ movement_type }}</strong>
+
+            |
+
+            Records found: <strong>{{ movements|length }}</strong>
+
+        </p>
+
+    </div>
+
+
+    <!-- MOVEMENT HISTORY TABLE -->
+
+    <div class="table-container">
+
+        <table>
+
+            <tr>
+                <th>Student ID</th>
+                <th>Name</th>
+                <th>Department</th>
+                <th>Movement</th>
+                <th>Date</th>
+                <th>Time</th>
+            </tr>
+
+            {% for movement in movements %}
+
+            <tr>
+
+                <td>{{ movement.roll_number }}</td>
+
+                <td>{{ movement.student_name }}</td>
+
+                <td>{{ movement.department or 'Not specified' }}</td>
+
+                <td>{{ movement.movement_type }}</td>
+
+                <td>{{ movement.movement_date }}</td>
+
+                <td>{{ movement.movement_time }}</td>
+
+            </tr>
+
+            {% else %}
+
+            <tr>
+                <td colspan="6" class="no-records">
+                    No movement records found.
+                </td>
+            </tr>
+
+            {% endfor %}
+
+        </table>
+
+    </div>
+
+</div>
+
+</body>
+</html>
